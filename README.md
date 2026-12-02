@@ -61,9 +61,9 @@ AI 搜索执行 5 轮选择并生成最终方案；后台回归测试要求每�
 
 ## 部署
 
-当前资料站对外入口：`https://yxdoc.vercel.app`。
+当前资料站正式推广入口：[https://globalyouxuan-order.pages.dev/](https://globalyouxuan-order.pages.dev/)。2026-12-02 公网检测覆盖 14 个节点，全部 HTTP 200；旧 Vercel 域名在大陆 13 次检测全部失败，不再用于推广。旧入口保留兼容，不强制跳转或清除既有登录态。
 
-仓库已加入 `vercel.json`，根路径 `/` 在 Vercel 直接映射到 `shop.html`，用于资料站入口，不影响原 Cloudflare Pages 部署。
+仓库已加入 `vercel.json`，根路径 `/` 在 Vercel 直接映射到 `shop.html`，用于旧入口兼容，不影响正式 Cloudflare Pages 部署。
 
 正式部署应保持 GitHub / Supabase / Cloudflare 三部分配置一致。部署后重点验收：登录、密码找回、五轮搜索、固定模块、收藏、下单、TXID 核验、会员订单、交付内容、中英柬切换、浅色/深色和移动端 Safari。
 
