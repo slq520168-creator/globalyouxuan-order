@@ -1,18 +1,46 @@
 {
-  "name": "GlobalYouXuan",
+  "name": "GlobalYouXuan 全球优选",
   "short_name": "优选",
-  "description": "GlobalYouXuan member app",
+  "description": "GlobalYouXuan 会员资料与订单服务",
+  "id": "/shop.html",
   "start_url": "./shop.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
   "background_color": "#f4f8ff",
   "theme_color": "#f4f8ff",
+  "lang": "zh-CN",
+  "categories": [
+    "business",
+    "productivity"
+  ],
   "icons": [
     {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "assets/member-logo.webp",
-      "sizes": "any",
-      "type": "image/webp",
-      "purpose": "any maskable"
+      "sizes": "192x192",
+      "type": "image/webp"
     }
   ]
 }

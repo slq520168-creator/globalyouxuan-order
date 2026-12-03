@@ -10,15 +10,19 @@
     return;
   }
 
-  const client = window.supabase.createClient(config.url, config.publishableKey, {
-    auth: {
-      storageKey: "gyx_admin_auth",
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      flowType: "implicit",
+  const client = window.supabase.createClient(
+    config.url,
+    config.publishableKey,
+    {
+      auth: {
+        storageKey: "gyx_admin_auth",
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        flowType: "implicit",
+      },
     },
-  });
+  );
 
   async function getVerifiedUser() {
     try {
@@ -40,8 +44,10 @@
     try {
       const payload = await error.context?.clone?.().json();
       code = payload?.error || payload?.message || "";
-    } catch {}
-    const wrapped = new Error(code || error.message || "FUNCTION_REQUEST_FAILED");
+    } catch (e) { window.gyxWarn?.(e); }
+    const wrapped = new Error(
+      code || error.message || "FUNCTION_REQUEST_FAILED",
+    );
     wrapped.code = code || "FUNCTION_REQUEST_FAILED";
     throw wrapped;
   }

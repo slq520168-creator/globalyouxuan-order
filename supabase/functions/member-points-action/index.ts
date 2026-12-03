@@ -1,12 +1,17 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.112.0';
 
-const CORS={
-  'Access-Control-Allow-Origin':'*',
-  'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods':'POST, OPTIONS'
-};
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...CORS,'content-type':'application/json; charset=utf-8'}});
+const DEFAULT_ORIGIN='https://globalyouxuan-order.pages.dev';
+const ALLOWED_ORIGINS=(Deno.env.get('GYX_ALLOWED_ORIGINS')||DEFAULT_ORIGIN).split(',').map(s=>s.trim()).filter(Boolean);
+function corsHeaders(req:Request):Record<string,string>{
+  const origin=req.headers.get('Origin')||'';
+  return {
+    'Access-Control-Allow-Origin':ALLOWED_ORIGINS.includes(origin)?origin:DEFAULT_ORIGIN,
+    'Vary':'Origin',
+    'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods':'POST, OPTIONS'
+  };
+}
 function envKey(modern:string,legacy:string){
   const raw=Deno.env.get(modern);
   if(raw){try{const v=JSON.parse(raw);if(typeof v?.default==='string')return v.default}catch{}}
@@ -14,6 +19,8 @@ function envKey(modern:string,legacy:string){
 }
 
 Deno.serve(async(req:Request)=>{
+  const CORS=corsHeaders(req);
+  const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...CORS,'content-type':'application/json; charset=utf-8'}});
   if(req.method==='OPTIONS') return new Response('ok',{headers:CORS});
   if(req.method!=='POST') return json({error:'METHOD_NOT_ALLOWED'},405);
   try{

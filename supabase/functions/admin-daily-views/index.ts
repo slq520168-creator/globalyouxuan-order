@@ -1,12 +1,18 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.112.0';
 
-const C={
-  'Access-Control-Allow-Origin':'*',
-  'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods':'POST, OPTIONS'
-};
-const J=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...C,'Content-Type':'application/json; charset=utf-8'}});
+// CORS 白名单：默认仅允许正式站；如有自定义域，用 GYX_ALLOWED_ORIGINS（逗号分隔）追加
+const DEFAULT_ORIGIN='https://globalyouxuan-order.pages.dev';
+const ALLOWED_ORIGINS=(Deno.env.get('GYX_ALLOWED_ORIGINS')||DEFAULT_ORIGIN).split(',').map(s=>s.trim()).filter(Boolean);
+function corsHeaders(req:Request):Record<string,string>{
+  const origin=req.headers.get('Origin')||'';
+  return {
+    'Access-Control-Allow-Origin':ALLOWED_ORIGINS.includes(origin)?origin:DEFAULT_ORIGIN,
+    'Vary':'Origin',
+    'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods':'POST, OPTIONS'
+  };
+}
 const TZ='Asia/Shanghai';
 
 function todayCN(){
@@ -14,6 +20,8 @@ function todayCN(){
 }
 
 Deno.serve(async(req:Request)=>{
+  const C=corsHeaders(req);
+  const J=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...C,'Content-Type':'application/json; charset=utf-8'}});
   if(req.method==='OPTIONS')return new Response('ok',{headers:C});
   if(req.method!=='POST')return J({error:'METHOD_NOT_ALLOWED'},405);
   try{

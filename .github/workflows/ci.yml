@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 静态检查（语法 / i18n / 版本哈希 / 安全头 / 密钥）
+        run: node --test
+      - name: 资源哈希与预缓存清单可复现
+        run: |
+          python3 tools/build_assets.py
+          git diff --exit-code
+      - name: CSP 内联脚本哈希可复现
+        run: |
+          python3 tools/build_csp.py
+          git diff --exit-code _headers

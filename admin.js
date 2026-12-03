@@ -1,5 +1,9 @@
 (() => {
-  "use strict";const I18N=window.GYXI18N,tr=(key,vars)=>I18N.t(key,vars),dateLocale=()=>I18N.locale==='zh'?'zh-CN':I18N.locale==='km'?'km-KH':'en';
+  "use strict";
+  const I18N = window.GYXI18N,
+    tr = (key, vars) => I18N.t(key, vars),
+    dateLocale = () =>
+      I18N.locale === "zh" ? "zh-CN" : I18N.locale === "km" ? "km-KH" : "en";
   const $ = (s) => document.querySelector(s),
     $$ = (s) => Array.from(document.querySelectorAll(s));
   let currentEdit = null;
@@ -193,11 +197,12 @@
     );
   }
   function val(v, k) {
-    if (typeof v === "boolean") return v ? tr("adminAuto081") : tr("adminAuto082");
+    if (typeof v === "boolean")
+      return v ? tr("adminAuto081") : tr("adminAuto082");
     if ((k.includes("at") || k === "expires_at") && v) {
       try {
         return new Date(v).toLocaleString();
-      } catch {}
+      } catch (e) { window.gyxWarn?.(e); }
     }
     if (Array.isArray(v)) return esc(v.join("，"));
     return esc(v);
@@ -310,7 +315,7 @@
     );
     try {
       history.replaceState(null, "", "#" + name);
-    } catch {}
+    } catch (e) { window.gyxWarn?.(e); }
     if (name === "members") loadMembers();
     else if (
       [
@@ -690,10 +695,7 @@
     box.innerHTML = tr("adminAuto133");
     try {
       const j = await uploadFile(file);
-      let html =
-        tr("adminAuto134") +
-        esc(j.url) +
-        "</div>";
+      let html = tr("adminAuto134") + esc(j.url) + "</div>";
       if ((file.type || "").startsWith("image/"))
         html +=
           '<img class="asset-preview" src="' + esc(j.url) + tr("adminAuto135");
@@ -798,9 +800,7 @@
       await stats();
     } catch (e) {
       const main = $(".admin-card-v2");
-      if (main)
-        main.innerHTML =
-          tr("adminAuto144") + esc(e.message) + "</div>";
+      if (main) main.innerHTML = tr("adminAuto144") + esc(e.message) + "</div>";
     }
   }
   if (document.readyState === "loading")

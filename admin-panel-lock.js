@@ -3,28 +3,45 @@
 
   if (window.__GYX_ADMIN_BOOTSTRAP__) return;
   window.__GYX_ADMIN_BOOTSTRAP__ = 1;
+  // 后台页同样接入统一错误汇聚，保证异常不会静默消失
+  if (!window.gyxWarn) {
+    const seen = new Map();
+    window.gyxWarn = (err, where) => {
+      try {
+        const msg = String((err && err.message) || err || "unknown");
+        const key = (where || "") + "|" + msg.slice(0, 100);
+        const now = Date.now();
+        if ((seen.get(key) || 0) > now - 10000) return;
+        seen.set(key, now);
+        console.warn("[gyx]", where || "caught", err);
+      } catch (_) {
+        /* 日志本身失败时保持静默，避免递归 */
+      }
+    };
+  }
   document.documentElement.classList.add("gyx-admin-booting");
 
   const CORE_SCRIPTS = [
-    "admin-member-security.js?v=d317ccb3ed",
-    "admin.js?v=908df012ed",
-    "admin-priority.js?v=e22beff96f",
+    "admin-member-security.js?v=5f76ffc3c1",
+    "admin.js?v=f678d7449a",
+    "admin-priority.js?v=eb882b0e7b",
   ];
 
   const SECONDARY_SCRIPTS = [
-    "admin-freezone-upload.js?v=53d1b085a2",
-    "admin-profile-requests.js?v=f42dfb514a",
-    "admin-data.js?v=fd498d9408",
-    "admin-business-growth.js?v=4d72cfa743",
-    "admin-fixed-card-answers.js?v=ed26914b0a",
-    "admin-reporting.js?v=1f9ae9f057",
-    "admin-security-center.js?v=672ad4c3d0",
-    "admin-visit-analytics.js?v=78dbd61665",
+    "admin-freezone-upload.js?v=dfce060c7c",
+    "admin-profile-requests.js?v=7afe77269f",
+    "admin-data.js?v=91ed00c364",
+    "admin-business-growth.js?v=c493b49a7f",
+    "admin-fixed-card-answers.js?v=8ba0d8dfe7",
+    "admin-reporting.js?v=6710091f68",
+    "admin-security-center.js?v=59091b8578",
+    "admin-visit-analytics.js?v=ac73773d31",
   ];
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
-      if (document.querySelector(`script[data-gyx-admin-src="${src}"]`)) return resolve();
+      if (document.querySelector(`script[data-gyx-admin-src="${src}"]`))
+        return resolve();
       const s = document.createElement("script");
       s.src = src;
       s.async = false;
@@ -40,16 +57,23 @@
   }
 
   const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
-  const esc = (v) => String(v ?? "—").replace(/[&<>"']/g, (m) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[m]);
+  const esc = (v) =>
+    String(v ?? "—").replace(
+      /[&<>"']/g,
+      (m) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[m],
+    );
 
   function showPanel(name) {
-    const src = document.querySelector(`.admin-nav-v2 button[data-panel="${name}"]`);
+    const src = document.querySelector(
+      `.admin-nav-v2 button[data-panel="${name}"]`,
+    );
     if (src) src.click();
   }
 
@@ -76,19 +100,28 @@
 
   async function systemPush(body) {
     const token = await getSessionToken();
-    const res = await fetch("https://afzcohtnljnmucrkgcaz.supabase.co/functions/v1/system-web-push", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify(body),
-    });
+    const res = await fetch(
+      "https://afzcohtnljnmucrkgcaz.supabase.co/functions/v1/system-web-push",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify(body),
+      },
+    );
     const json = await res.json().catch(() => ({}));
-    if (!res.ok || json.error) throw new Error(json.message || json.error || "系统通知发送失败");
+    if (!res.ok || json.error)
+      throw new Error(json.message || json.error || "系统通知发送失败");
     return json;
   }
 
   async function pushSubscriptions(userId = null) {
     const db = window.gyxSupabase;
-    const r = await db.rpc("gyx_admin_push_subscriptions", { p_user_id: userId });
+    const r = await db.rpc("gyx_admin_push_subscriptions", {
+      p_user_id: userId,
+    });
     if (r.error) throw r.error;
     return Array.isArray(r.data) ? r.data : [];
   }
@@ -162,9 +195,15 @@
       if (wrap) wrap.style.display = userMode ? "block" : "none";
       refreshSystemPushCount();
     });
-    panel.querySelector("#systemPushMember")?.addEventListener("change", refreshSystemPushCount);
-    panel.querySelector("#systemPushSend")?.addEventListener("click", sendSystemPush);
-    panel.querySelector("#systemNotificationsRefresh")?.addEventListener("click", () => loadSystemNotifications());
+    panel
+      .querySelector("#systemPushMember")
+      ?.addEventListener("change", refreshSystemPushCount);
+    panel
+      .querySelector("#systemPushSend")
+      ?.addEventListener("click", sendSystemPush);
+    panel
+      .querySelector("#systemNotificationsRefresh")
+      ?.addEventListener("click", () => loadSystemNotifications());
     return panel;
   }
 
@@ -175,7 +214,9 @@
     const member = panel.querySelector("#systemPushMember")?.value || "";
     const label = panel.querySelector("#systemPushSubscriptionCount");
     try {
-      const rows = await pushSubscriptions(target === "user" ? member || null : null);
+      const rows = await pushSubscriptions(
+        target === "user" ? member || null : null,
+      );
       if (label) label.textContent = `当前可接收设备：${rows.length}`;
     } catch (e) {
       if (label) label.textContent = "订阅设备读取失败";
@@ -188,7 +229,14 @@
     if (!select) return;
     try {
       const rows = await memberOptions();
-      select.innerHTML = '<option value="">请选择会员</option>' + rows.map((r) => `<option value="${esc(r.user_id)}">${esc(r.display_name || r.email || r.user_id)}${r.email ? ` · ${esc(r.email)}` : ""}</option>`).join("");
+      select.innerHTML =
+        '<option value="">请选择会员</option>' +
+        rows
+          .map(
+            (r) =>
+              `<option value="${esc(r.user_id)}">${esc(r.display_name || r.email || r.user_id)}${r.email ? ` · ${esc(r.email)}` : ""}</option>`,
+          )
+          .join("");
     } catch {
       select.innerHTML = '<option value="">会员列表读取失败</option>';
     }
@@ -199,14 +247,36 @@
     if (!panel) return;
     const btn = panel.querySelector("#systemPushSend");
     const result = panel.querySelector("#systemPushResult");
-    const targetType = panel.querySelector("#systemPushTarget")?.value === "user" ? "user" : "all";
-    const targetUserId = targetType === "user" ? String(panel.querySelector("#systemPushMember")?.value || "").trim() : null;
-    const title = String(panel.querySelector("#systemPushTitle")?.value || "").trim();
-    const body = String(panel.querySelector("#systemPushBody")?.value || "").trim();
-    const clickUrl = String(panel.querySelector("#systemPushUrl")?.value || "member.html").trim() || "member.html";
-    if (!title) { if (result) result.textContent = "请填写通知标题"; return; }
-    if (!body) { if (result) result.textContent = "请填写通知正文"; return; }
-    if (targetType === "user" && !targetUserId) { if (result) result.textContent = "请选择会员"; return; }
+    const targetType =
+      panel.querySelector("#systemPushTarget")?.value === "user"
+        ? "user"
+        : "all";
+    const targetUserId =
+      targetType === "user"
+        ? String(panel.querySelector("#systemPushMember")?.value || "").trim()
+        : null;
+    const title = String(
+      panel.querySelector("#systemPushTitle")?.value || "",
+    ).trim();
+    const body = String(
+      panel.querySelector("#systemPushBody")?.value || "",
+    ).trim();
+    const clickUrl =
+      String(
+        panel.querySelector("#systemPushUrl")?.value || "member.html",
+      ).trim() || "member.html";
+    if (!title) {
+      if (result) result.textContent = "请填写通知标题";
+      return;
+    }
+    if (!body) {
+      if (result) result.textContent = "请填写通知正文";
+      return;
+    }
+    if (targetType === "user" && !targetUserId) {
+      if (result) result.textContent = "请选择会员";
+      return;
+    }
     if (btn) btn.disabled = true;
     if (result) result.textContent = "正在发送…";
     try {
@@ -216,9 +286,11 @@
         title,
         body,
         click_url: clickUrl,
-        icon_url: "https://globalyouxuan-order.pages.dev/assets/member-logo.webp"
+        icon_url:
+          "https://globalyouxuan-order.pages.dev/assets/member-logo.webp",
       });
-      if (result) result.textContent = `发送完成：订阅 ${Number(j.subscriptions || 0)}，成功 ${Number(j.sent || 0)}，失败 ${Number(j.failed || 0)}`;
+      if (result)
+        result.textContent = `发送完成：订阅 ${Number(j.subscriptions || 0)}，成功 ${Number(j.sent || 0)}，失败 ${Number(j.failed || 0)}`;
       await Promise.all([loadSystemNotifications(), refreshSystemPushCount()]);
     } catch (e) {
       if (result) result.textContent = e?.message || "发送失败";
@@ -250,16 +322,30 @@
   function openSystemNotifications() {
     const panel = ensureSystemNotificationsPanel();
     if (!panel) return;
-    document.querySelectorAll(".admin-panel-v2").forEach((p) => p.classList.add("hidden"));
+    document
+      .querySelectorAll(".admin-panel-v2")
+      .forEach((p) => p.classList.add("hidden"));
     panel.classList.remove("hidden");
-    document.querySelectorAll(".admin-nav-v2 button").forEach((b) => b.classList.remove("active"));
-    document.querySelector("[data-admin-system-notify]")?.classList.add("active");
-    try { history.replaceState(null, "", "#notifications"); } catch {}
-    Promise.all([loadSystemNotifications(), refreshSystemPushCount(), loadSystemPushMembers()]);
+    document
+      .querySelectorAll(".admin-nav-v2 button")
+      .forEach((b) => b.classList.remove("active"));
+    document
+      .querySelector("[data-admin-system-notify]")
+      ?.classList.add("active");
+    try {
+      history.replaceState(null, "", "#notifications");
+    } catch (e) { window.gyxWarn?.(e); }
+    Promise.all([
+      loadSystemNotifications(),
+      refreshSystemPushCount(),
+      loadSystemPushMembers(),
+    ]);
   }
 
   function installSystemNav() {
-    const messages = document.querySelector('.admin-nav-v2 button[data-panel="messages"]');
+    const messages = document.querySelector(
+      '.admin-nav-v2 button[data-panel="messages"]',
+    );
     if (!messages) return;
 
     let app = document.querySelector('.admin-nav-v2 button[data-panel="app"]');
@@ -271,7 +357,7 @@
       messages.insertAdjacentElement("afterend", app);
     }
 
-    let notifyBtn = document.querySelector('[data-admin-system-notify]');
+    let notifyBtn = document.querySelector("[data-admin-system-notify]");
     if (!notifyBtn) {
       notifyBtn = document.createElement("button");
       notifyBtn.type = "button";
@@ -300,9 +386,12 @@
     notify.type = "button";
     notify.className = "admin-head-notify";
     notify.setAttribute("aria-label", "新通知");
-    notify.innerHTML = '<span class="admin-bell">●</span><b>通知</b><i id="adminNotifyBadge" hidden>0</i>';
+    notify.innerHTML =
+      '<span class="admin-bell">●</span><b>通知</b><i id="adminNotifyBadge" hidden>0</i>';
     notify.addEventListener("click", () => {
-      const profileBtn = document.querySelector('[data-panel="profileRequests"]');
+      const profileBtn = document.querySelector(
+        '[data-panel="profileRequests"]',
+      );
       if (profileBtn) profileBtn.click();
       else showPanel("messages");
     });
@@ -313,29 +402,42 @@
     account.type = "button";
     account.className = "admin-account-logo";
     account.setAttribute("aria-label", "后台账号");
-    account.innerHTML = '<img src="assets/member-logo.webp?v=0ee42fa49d" alt="GlobalYouXuan">';
+    account.innerHTML =
+      '<img src="assets/member-logo.webp?v=0ee42fa49d" alt="GlobalYouXuan">';
     const menu = document.createElement("div");
     menu.className = "admin-account-menu";
     menu.hidden = true;
     const email = String(user?.email || "").trim();
     menu.innerHTML = `<div class="admin-account-email">${email.replace(/[&<>"']/g, "")}</div><button type="button" id="adminLogout">退出登录</button>`;
-    account.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
-    document.addEventListener("click", () => { menu.hidden = true; });
+    account.addEventListener("click", (e) => {
+      e.stopPropagation();
+      menu.hidden = !menu.hidden;
+    });
+    document.addEventListener("click", () => {
+      menu.hidden = true;
+    });
     menu.addEventListener("click", (e) => e.stopPropagation());
     accountWrap.append(account, menu);
     head.append(notify, accountWrap);
 
     const logout = menu.querySelector("#adminLogout");
     logout.addEventListener("click", async () => {
-      try { if (email) localStorage.setItem("gyx_admin_saved_email", email); } catch {}
-      try { await window.gyxSupabase?.auth?.signOut(); } catch {}
+      try {
+        if (email) localStorage.setItem("gyx_admin_saved_email", email);
+      } catch (e) { window.gyxWarn?.(e); }
+      try {
+        await window.gyxSupabase?.auth?.signOut();
+      } catch (e) { window.gyxWarn?.(e); }
       location.replace("admin-login.html");
     });
 
     const refreshBadge = async () => {
       const d = await getBadgeCounts();
       if (!d) return;
-      const fallback = Number(d.messages || 0) + Number(d.notifications || 0) + Number(d.profile_requests || 0);
+      const fallback =
+        Number(d.messages || 0) +
+        Number(d.notifications || 0) +
+        Number(d.profile_requests || 0);
       const n = Number.isFinite(Number(d.total)) ? Number(d.total) : fallback;
       const badge = document.getElementById("adminNotifyBadge");
       if (!badge) return;
@@ -343,22 +445,35 @@
       badge.hidden = n < 1;
     };
     refreshBadge();
-    setInterval(() => { if (!document.hidden) refreshBadge(); }, 30000);
+    setInterval(() => {
+      if (!document.hidden) refreshBadge();
+    }, 30000);
   }
 
   function normalizeNavigation() {
     const nav = document.querySelector(".admin-nav-v2");
     if (!nav) return;
     nav.classList.remove("mobile-more-collapsed");
-    document.querySelectorAll(".admin-mobile-primary,.admin-mobile-more-toggle").forEach((x) => x.remove());
+    document
+      .querySelectorAll(".admin-mobile-primary,.admin-mobile-more-toggle")
+      .forEach((x) => x.remove());
     installSystemNav();
   }
 
   function restoreRequestedPanel() {
     const name = location.hash.slice(1);
-    if (name === "notifications") { openSystemNotifications(); return; }
-    if (name === "members") { document.querySelector("[data-admin-members-nav]")?.click(); return; }
-    if (name === "app") { showPanel("app"); return; }
+    if (name === "notifications") {
+      openSystemNotifications();
+      return;
+    }
+    if (name === "members") {
+      document.querySelector("[data-admin-members-nav]")?.click();
+      return;
+    }
+    if (name === "app") {
+      showPanel("app");
+      return;
+    }
     const reporting = document.querySelector(`[data-reporting="${name}"]`);
     if (reporting) reporting.click();
   }
@@ -371,7 +486,10 @@
   async function boot() {
     try {
       const user = await window.gyxGetVerifiedUser?.();
-      if (!user) { location.replace("admin-login.html"); return; }
+      if (!user) {
+        location.replace("admin-login.html");
+        return;
+      }
       document.documentElement.classList.add("gyx-admin-unlocked");
       await setupAdminChrome(user);
       normalizeNavigation();
@@ -390,6 +508,7 @@
     }
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
   else boot();
 })();

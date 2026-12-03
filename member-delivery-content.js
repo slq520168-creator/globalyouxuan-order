@@ -20,22 +20,30 @@
     if (!/[<>]|&(?:nbsp|amp|lt|gt|quot|#39);/i.test(source)) return source;
     try {
       const parsed = new DOMParser().parseFromString(source, "text/html");
-      parsed.querySelectorAll("script,style,noscript,svg").forEach((node) => node.remove());
+      parsed
+        .querySelectorAll("script,style,noscript,svg")
+        .forEach((node) => node.remove());
       parsed.querySelectorAll("br").forEach((node) => node.replaceWith("\n"));
       parsed
         .querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,div,section,article,tr")
         .forEach((node) => node.append("\n"));
       return normalize(parsed.body?.textContent || "");
     } catch (error) {
-      console.warn("[GYX delivery] HTML normalization failed; using source text", error);
+      console.warn(
+        "[GYX delivery] HTML normalization failed; using source text",
+        error,
+      );
       return source.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ");
     }
   }
 
   function rewardText(rewardId, fallbackText) {
     const key = `pointsReward.${String(rewardId || "")}.delivery`;
-    if (Object.prototype.hasOwnProperty.call(I.resources.zh, key)) return normalize(I.t(key));
-    console.warn(`[GYX delivery] missing ${I.locale}:${key}; fallback=zh snapshot`);
+    if (Object.prototype.hasOwnProperty.call(I.resources.zh, key))
+      return normalize(I.t(key));
+    console.warn(
+      `[GYX delivery] missing ${I.locale}:${key}; fallback=zh snapshot`,
+    );
     return normalize(fallbackText);
   }
 
@@ -55,8 +63,11 @@
       ? normalized.slice(0, sourceMatch.index).trim()
       : normalized;
     const firstBreak = withoutSource.indexOf("\n");
-    const originalTitle = (firstBreak >= 0 ? withoutSource.slice(0, firstBreak) : withoutSource).trim();
-    const body = firstBreak >= 0 ? withoutSource.slice(firstBreak + 1).trim() : "";
+    const originalTitle = (
+      firstBreak >= 0 ? withoutSource.slice(0, firstBreak) : withoutSource
+    ).trim();
+    const body =
+      firstBreak >= 0 ? withoutSource.slice(firstBreak + 1).trim() : "";
     return {
       originalTitle,
       body: htmlToText(body || originalTitle),
