@@ -21,7 +21,9 @@
     "/_routes.json",
     "/HOME_LAYOUT_LOCK.txt",
     "/package.json",
-    "/package-lock.json"
+    "/package-lock.json",
+    "/tests/*",
+    "/tests"
   ],
   "exclude": []
 }
