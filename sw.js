@@ -3,7 +3,7 @@
    so switching tabs never waits on the network or on the Pages .html -> pretty-URL redirect.
    Assets: URLs carry a content hash (tools/build_assets.py), so they are cache-first. */
 /*BUILD:START*/
-const VERSION = "gyx-sw-e4e10281ac19";
+const VERSION = "gyx-sw-2b732cf7d469";
 const PAGES = ["shop", "community", "free-zone", "member", "login", "face-translate"];
 const PRECACHE = [
  "aimusic-guest-link.js?v=9e18ec1bd5",

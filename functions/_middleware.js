@@ -1,7 +1,7 @@
 // Block repository-internal files from being served by Cloudflare Pages.
 // Pages Git deployments publish the repo root, and .assetsignore is not honoured there,
 // so internal notes, migrations, edge-function sources and deploy configs are hidden here.
-const BLOCKED_PREFIXES = ['/.monkeycode', '/.git', '/supabase', '/workers', '/functions', '/tools'];
+const BLOCKED_PREFIXES = ['/.monkeycode', '/.git', '/supabase', '/workers', '/functions', '/tools', '/tests'];
 const BLOCKED_FILES = new Set([
   '/wrangler.jsonc', '/wrangler.json', '/wrangler.toml', '/vercel.json', '/.gitignore',
   '/.assetsignore', '/_routes.json', '/home_layout_lock.txt', '/package.json', '/package-lock.json'
